@@ -42,11 +42,13 @@ export default function SessionInputForm({
   initialCases,
   initialTags,
   initialMenu,
+  initialSymptoms,
   initialTemplates,
 }: {
   initialCases: CaseOption[];
   initialTags: NameOption[];
   initialMenu: NameOption[];
+  initialSymptoms: NameOption[];
   initialTemplates: TemplateOption[];
 }) {
   const router = useRouter();
@@ -61,6 +63,7 @@ export default function SessionInputForm({
 
   const [tagSuggestions, setTagSuggestions] = useState(initialTags);
   const [menuOptions, setMenuOptions] = useState(initialMenu);
+  const [symptomOptions, setSymptomOptions] = useState(initialSymptoms);
   const [templates] = useState(initialTemplates);
   const [selectedTemplateId, setSelectedTemplateId] = useState("");
 
@@ -73,6 +76,7 @@ export default function SessionInputForm({
     buildDefaultDiseaseSpecific("脳血管")
   );
   const [interventionContents, setInterventionContents] = useState<string[]>([]);
+  const [symptoms, setSymptoms] = useState<string[]>([]);
   const [assessment, setAssessment] = useState("");
 
   const [saving, setSaving] = useState(false);
@@ -95,6 +99,7 @@ export default function SessionInputForm({
     setAge("");
     setInterventionDay("");
     setInterventionContents([]);
+    setSymptoms([]);
     setAssessment("");
     setSelectedTemplateId("");
   }
@@ -192,6 +197,7 @@ export default function SessionInputForm({
           mmtData,
           diseaseSpecificData: diseaseSpecific,
           interventionContents,
+          symptoms,
           assessment,
           tags,
         }),
@@ -340,6 +346,19 @@ export default function SessionInputForm({
                 prev.some((t) => t.name === name) ? prev : [...prev, { id: -Date.now(), name }]
               )
             }
+          />
+        </div>
+
+        <div>
+          <label className="block text-sm font-medium text-navy mb-1">症状</label>
+          <MultiCreatableSelect
+            value={symptoms}
+            onChange={setSymptoms}
+            options={symptomOptions}
+            onCreated={(name) =>
+              setSymptomOptions((prev) => (prev.some((m) => m.name === name) ? prev : [...prev, { id: -Date.now(), name }]))
+            }
+            placeholder="新しい症状を入力"
           />
         </div>
       </section>
