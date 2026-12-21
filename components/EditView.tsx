@@ -18,16 +18,19 @@ export default function EditView({
   initialSessions,
   tagSuggestions: initialTagSuggestions,
   menuOptions: initialMenuOptions,
+  symptomOptions: initialSymptomOptions,
 }: {
   initialSessions: SessionRecord[];
   tagSuggestions: NameOption[];
   menuOptions: NameOption[];
+  symptomOptions: NameOption[];
 }) {
   const router = useRouter();
   const [sessions, setSessions] = useState(initialSessions);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [tagSuggestions, setTagSuggestions] = useState(initialTagSuggestions);
   const [menuOptions, setMenuOptions] = useState(initialMenuOptions);
+  const [symptomOptions, setSymptomOptions] = useState(initialSymptomOptions);
 
   const [age, setAge] = useState("");
   const [interventionDay, setInterventionDay] = useState("");
@@ -36,6 +39,7 @@ export default function EditView({
   const [mmtData, setMmtData] = useState<RomMmtData>({});
   const [diseaseSpecific, setDiseaseSpecific] = useState<Record<string, unknown>>({});
   const [interventionContents, setInterventionContents] = useState<string[]>([]);
+  const [symptoms, setSymptoms] = useState<string[]>([]);
   const [assessment, setAssessment] = useState("");
 
   const [saving, setSaving] = useState(false);
@@ -60,6 +64,7 @@ export default function EditView({
           ? [s.intervention_content]
           : []
     );
+    setSymptoms(s.symptoms ?? []);
     setAssessment(s.assessment ?? "");
     setMessage("");
   }
@@ -88,6 +93,7 @@ export default function EditView({
           mmtData,
           diseaseSpecificData: diseaseSpecific,
           interventionContents,
+          symptoms,
           assessment,
           tags,
         }),
@@ -108,6 +114,7 @@ export default function EditView({
                 disease_specific_data: diseaseSpecific,
                 intervention_content: interventionContents.join("、"),
                 intervention_contents: interventionContents,
+                symptoms,
                 assessment,
                 tags,
               }
@@ -219,6 +226,19 @@ export default function EditView({
                 onCreated={(name) =>
                   setTagSuggestions((prev) => (prev.some((t) => t.name === name) ? prev : [...prev, { id: -Date.now(), name }]))
                 }
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-navy mb-1">症状</label>
+              <MultiCreatableSelect
+                value={symptoms}
+                onChange={setSymptoms}
+                options={symptomOptions}
+                onCreated={(name) =>
+                  setSymptomOptions((prev) => (prev.some((m) => m.name === name) ? prev : [...prev, { id: -Date.now(), name }]))
+                }
+                placeholder="新しい症状を入力"
               />
             </div>
 

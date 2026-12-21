@@ -30,6 +30,8 @@ create table if not exists sessions (
   intervention_content text,
   -- 介入内容（複数）。intervention_content には互換のため「、」区切りの文字列も保存する
   intervention_contents text[] not null default '{}',
+  -- 症状（複数）
+  symptoms text[] not null default '{}',
   assessment text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -60,6 +62,15 @@ create table if not exists intervention_menu (
   unique (user_id, name)
 );
 create index if not exists idx_intervention_menu_user_id on intervention_menu(user_id);
+
+create table if not exists symptom_menu (
+  id serial primary key,
+  user_id integer not null references users(id) on delete cascade,
+  name text not null,
+  created_at timestamptz not null default now(),
+  unique (user_id, name)
+);
+create index if not exists idx_symptom_menu_user_id on symptom_menu(user_id);
 
 create table if not exists templates (
   id serial primary key,

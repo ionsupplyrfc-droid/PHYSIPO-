@@ -36,6 +36,7 @@ export interface SessionRecord {
   disease_specific_data: Record<string, unknown>;
   intervention_content: string | null;
   intervention_contents?: string[];
+  symptoms?: string[];
   assessment: string | null;
   created_at: string;
   updated_at: string;

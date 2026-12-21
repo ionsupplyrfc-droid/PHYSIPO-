@@ -6,6 +6,7 @@ export interface SessionFilters {
   diseaseCategory?: string | null;
   tag?: string | null;
   intervention?: string | null;
+  symptom?: string | null;
   keyword?: string | null;
 }
 
@@ -29,6 +30,11 @@ export function normalizeInterventionContents(contents: unknown, legacy?: unknow
     if (name && !result.includes(name)) result.push(name);
   }
   return result;
+}
+
+// 症状（複数）も介入内容と同じ整え方（空欄除去・重複除去）を使う
+export function normalizeSymptoms(symptoms: unknown): string[] {
+  return normalizeInterventionContents(symptoms);
 }
 
 export async function fetchSessions(user: SessionUser, filters: SessionFilters = {}) {
@@ -57,11 +63,16 @@ export async function fetchSessions(user: SessionUser, filters: SessionFilters =
     conditions.push(`$${values.length} = any(${INTERVENTION_CONTENTS_SQL})`);
   }
 
+  if (filters.symptom) {
+    values.push(filters.symptom);
+    conditions.push(`$${values.length} = any(s.symptoms)`);
+  }
+
   if (filters.keyword) {
     values.push(`%${filters.keyword}%`);
     const idx = values.length;
     conditions.push(
-      `(s.assessment ilike $${idx} or s.intervention_content ilike $${idx} or c.case_code ilike $${idx})`
+      `(s.assessment ilike $${idx} or s.intervention_content ilike $${idx} or array_to_string(s.symptoms, ' ') ilike $${idx} or c.case_code ilike $${idx})`
     );
   }
 
@@ -71,7 +82,7 @@ export async function fetchSessions(user: SessionUser, filters: SessionFilters =
     select
       s.id, s.case_id, s.user_id, s.intervention_day, s.age,
       s.rom_data, s.mmt_data, s.disease_specific_data,
-      s.intervention_content, ${INTERVENTION_CONTENTS_SQL} as intervention_contents,
+      s.intervention_content, ${INTERVENTION_CONTENTS_SQL} as intervention_contents, s.symptoms,
       s.assessment, s.created_at, s.updated_at,
       c.case_code, c.disease_category, u.name as recorder_name,
       coalesce(
@@ -103,6 +114,7 @@ export async function fetchOwnSessions(userId: number) {
         when coalesce(btrim(s.intervention_content), '') <> '' then array[s.intervention_content]
         else '{}'::text[]
       end as intervention_contents,
+      s.symptoms,
       s.assessment, s.created_at, s.updated_at,
       c.case_code, c.disease_category,
       coalesce(

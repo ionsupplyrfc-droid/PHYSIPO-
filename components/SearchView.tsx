@@ -94,17 +94,20 @@ export default function SearchView({
   initialSessions,
   initialTagOptions,
   initialInterventionOptions,
+  initialSymptomOptions,
   isAdminView,
 }: {
   initialSessions: SessionRecord[];
   initialTagOptions: string[];
   initialInterventionOptions: string[];
+  initialSymptomOptions: string[];
   isAdminView: boolean;
 }) {
   const [sessions, setSessions] = useState<SessionRecord[]>(initialSessions);
   const [diseaseCategory, setDiseaseCategory] = useState<string>("");
   const [tag, setTag] = useState<string>("");
   const [intervention, setIntervention] = useState<string>("");
+  const [symptom, setSymptom] = useState<string>("");
   const [keyword, setKeyword] = useState<string>("");
   const [loading, setLoading] = useState(false);
   const [expandedId, setExpandedId] = useState<number | null>(null);
@@ -115,6 +118,7 @@ export default function SearchView({
     diseaseCategory?: string;
     tag?: string;
     intervention?: string;
+    symptom?: string;
     keyword?: string;
   }) {
     setLoading(true);
@@ -122,10 +126,12 @@ export default function SearchView({
     const dc = overrides?.diseaseCategory ?? diseaseCategory;
     const tg = overrides?.tag ?? tag;
     const iv = overrides?.intervention ?? intervention;
+    const sy = overrides?.symptom ?? symptom;
     const kw = overrides?.keyword ?? keyword;
     if (dc) params.set("diseaseCategory", dc);
     if (tg) params.set("tag", tg);
     if (iv) params.set("intervention", iv);
+    if (sy) params.set("symptom", sy);
     if (kw) params.set("keyword", kw);
     try {
       const res = await fetch(`/api/sessions?${params.toString()}`);
@@ -141,8 +147,9 @@ export default function SearchView({
     setDiseaseCategory("");
     setTag("");
     setIntervention("");
+    setSymptom("");
     setKeyword("");
-    runSearch({ diseaseCategory: "", tag: "", intervention: "", keyword: "" });
+    runSearch({ diseaseCategory: "", tag: "", intervention: "", symptom: "", keyword: "" });
   }
 
   return (
@@ -154,7 +161,7 @@ export default function SearchView({
             value={keyword}
             onChange={(e) => setKeyword(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && runSearch()}
-            placeholder="キーワード検索（Assessment本文など）"
+            placeholder="キーワード検索（Assessment・症状など）"
             className="flex-1 border border-navy/20 rounded-lg px-3 py-2 text-sm"
           />
           <select
@@ -202,6 +209,21 @@ export default function SearchView({
               </option>
             ))}
           </select>
+          <select
+            value={symptom}
+            onChange={(e) => {
+              setSymptom(e.target.value);
+              runSearch({ symptom: e.target.value });
+            }}
+            className="border border-navy/20 rounded-lg px-3 py-2 text-sm"
+          >
+            <option value="">症状：すべて</option>
+            {initialSymptomOptions.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={() => runSearch()}
@@ -226,6 +248,7 @@ export default function SearchView({
             <thead className="bg-main/10 text-navy/70">
               <tr>
                 <th className="text-left px-3 py-2 font-medium">病名タグ</th>
+                <th className="text-left px-3 py-2 font-medium">症状</th>
                 <th className="text-left px-3 py-2 font-medium">疾患区分</th>
                 <th className="text-left px-3 py-2 font-medium">年齢</th>
                 <th className="text-left px-3 py-2 font-medium">介入日目</th>
@@ -251,6 +274,15 @@ export default function SearchView({
                           ))}
                         </div>
                       </td>
+                      <td className="px-3 py-2">
+                        <div className="flex flex-wrap gap-1">
+                          {(s.symptoms ?? []).map((t) => (
+                            <span key={t} className="bg-main/20 rounded-full px-2 py-0.5 text-xs">
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
                       <td className="px-3 py-2 whitespace-nowrap">{s.disease_category}</td>
                       <td className="px-3 py-2">{s.age ?? "-"}</td>
                       <td className="px-3 py-2">{s.intervention_day ?? "-"}日目</td>
@@ -259,7 +291,7 @@ export default function SearchView({
                     </tr>
                     {expanded && (
                       <tr key={`${s.id}-expanded`} className="border-t border-navy/10 bg-background">
-                        <td colSpan={isAdminView ? 6 : 5} className="px-3 py-3">
+                        <td colSpan={isAdminView ? 7 : 6} className="px-3 py-3">
                           <div className="space-y-3">
                             <div>
                               <h4 className="text-sm font-semibold text-navy mb-1">Assessment（全文）</h4>
@@ -281,6 +313,18 @@ export default function SearchView({
                                 ))}
                               </div>
                             </div>
+                            {(s.symptoms ?? []).length > 0 && (
+                              <div>
+                                <h4 className="text-sm font-semibold text-navy mb-1">症状</h4>
+                                <div className="flex flex-wrap gap-2">
+                                  {(s.symptoms ?? []).map((name) => (
+                                    <span key={name} className="bg-main/20 text-navy text-sm rounded-full px-3 py-1">
+                                      {name}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
                             <div className="grid sm:grid-cols-2 gap-4">
                               <RomMmtDryTable title="ROM（関節可動域）" data={s.rom_data} />
                               <RomMmtDryTable title="MMT（徒手筋力テスト）" data={s.mmt_data} />
@@ -309,7 +353,7 @@ export default function SearchView({
               })}
               {sessions.length === 0 && (
                 <tr>
-                  <td colSpan={isAdminView ? 6 : 5} className="px-3 py-6 text-center text-navy/50">
+                  <td colSpan={isAdminView ? 7 : 6} className="px-3 py-6 text-center text-navy/50">
                     該当するセッションがありません。
                   </td>
                 </tr>

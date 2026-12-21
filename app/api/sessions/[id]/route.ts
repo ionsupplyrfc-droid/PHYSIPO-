@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
-import { normalizeInterventionContents } from "@/lib/sessions";
+import { normalizeInterventionContents, normalizeSymptoms } from "@/lib/sessions";
 
 export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const user = await getSessionUser();
@@ -24,11 +24,14 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     diseaseSpecificData,
     interventionContent,
     interventionContents,
+    symptoms,
     assessment,
     tags,
   } = body ?? {};
   // 介入内容は複数選択（配列）。古い形式（文字列1つ）で送られてきても受け付ける
   const contents = normalizeInterventionContents(interventionContents, interventionContent);
+  // 症状は任意（空でも保存できる）
+  const symptomList = normalizeSymptoms(symptoms);
 
   if (contents.length === 0 || !assessment) {
     return NextResponse.json({ error: "介入内容とAssessmentは必須です" }, { status: 400 });
@@ -43,10 +46,18 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       disease_specific_data = ${JSON.stringify(diseaseSpecificData ?? {})},
       intervention_content = ${contents.join("、")},
       intervention_contents = ${contents}::text[],
+      symptoms = ${symptomList}::text[],
       assessment = ${assessment},
       updated_at = now()
     where id = ${sessionId} and user_id = ${user.userId}
   `;
+
+  for (const name of symptomList) {
+    await sql`
+      insert into symptom_menu (user_id, name) values (${user.userId}, ${name})
+      on conflict (user_id, name) do nothing
+    `;
+  }
 
   await sql`delete from session_tags where session_id = ${sessionId}`;
   const tagNames: string[] = Array.isArray(tags) ? tags.filter((t) => typeof t === "string" && t.trim()) : [];
