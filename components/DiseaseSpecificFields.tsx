@@ -119,5 +119,35 @@ export default function DiseaseSpecificFields({
     );
   }
 
-  return <p className="text-sm text-navy/50">廃用区分の専用項目はありません。</p>;
+  // 廃用：体重（kg）。空欄でも保存でき、空欄のときは項目ごと保存しない
+  const weight = data.weight;
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="block text-sm font-medium text-navy mb-1">体重（kg）</label>
+        <input
+          type="number"
+          inputMode="decimal"
+          min={0}
+          max={300}
+          step={0.1}
+          value={typeof weight === "number" || typeof weight === "string" ? weight : ""}
+          onChange={(e) => {
+            const rest = { ...data };
+            delete rest.weight;
+            const v = e.target.value;
+            if (v === "") {
+              onChange(rest);
+              return;
+            }
+            // 小数第1位までに揃える
+            const n = Math.round(Number(v) * 10) / 10;
+            onChange(Number.isFinite(n) && n >= 0 && n <= 300 ? { ...rest, weight: n } : data);
+          }}
+          placeholder="例：52.5"
+          className="w-full border border-navy/20 rounded-lg px-3 py-3 text-base"
+        />
+      </div>
+    </div>
+  );
 }

@@ -337,7 +337,7 @@ export default function SearchView({
                                 <ul className="text-sm space-y-0.5">
                                   {Object.entries(s.disease_specific_data).map(([k, v]) => (
                                     <li key={k}>
-                                      {k}: {String(v)}
+                                      {k === "weight" ? `体重: ${String(v)} kg` : `${k}: ${String(v)}`}
                                     </li>
                                   ))}
                                 </ul>
